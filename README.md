@@ -106,8 +106,8 @@ and reconstruction in `scripts/meter_scale/`.
 .venv\Scripts\python.exe -m tools.layered_v2_cpp_validation.bvh_acceptance
 ```
 
-Tests that need the native extension are skipped when it is missing; set
-`MUSS_CPP_REQUIRE_GPU=1` to make them fail instead.
+The tests in `tests/test_layered_facet_v2_cpp_*.py` need the native extension
+and a GPU; run the full test suite after building it.
 
 ## Provenance
 
