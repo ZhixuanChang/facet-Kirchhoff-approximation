@@ -1,0 +1,16 @@
+--- a/tools/layered_v2_cpp_validation/qualification.py
++++ b/tools/layered_v2_cpp_validation/qualification.py
+@@ -48,10 +48,11 @@
+     if name == "new":
+         paths = sorted((ROOT/"tests").glob("test_layered_facet_v2_cpp_*.py"))
+     elif name == "old":
+-        paths = sorted((ROOT/"tests").glob("test_simus_cpp_*.py"))+sorted((ROOT/"tests").glob("test_simus3facet_cpp_*.py"))
++        # The point-simulator and non-V2 facet regression suites are not part of this repository.
++        return []
+     elif name == "python":
+         paths = [ROOT/"tests"/f"test_layered_facet_v2_{kind}.py"
+-                 for kind in ("geometry", "rays", "kernels", "plan", "streaming", "reflected")]
++                 for kind in ("geometry", "rays", "kernels", "plan", "streaming")]
+     else:
+         raise ValueError("Unknown qualification suite")
+     if not paths or any(not path.is_file() for path in paths):

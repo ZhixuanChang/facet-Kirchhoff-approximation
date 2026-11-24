@@ -1,0 +1,36 @@
+--- a/tools/layered_v2_cpp_validation/manifest.py
++++ b/tools/layered_v2_cpp_validation/manifest.py
+@@ -12,13 +12,22 @@
+ import numpy as np
+ from .cases import ROOT, Case, core_cases
+ 
+-BASELINE = "ef353fb3281136ec122c3c14b3d4d7d01910f2a4"
++BASELINE = "ef353fb3281136ec122c3c14b3d4d7d01910f2a4"  # upstream reference revision of the original research repository
+ THREAD_ENV = {name: "1" for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+                                      "BLIS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMBA_NUM_THREADS")}
+ 
+ 
++def _inspected_revision():
++    """The tree to list: the upstream baseline when its history is present, else this repository's HEAD."""
++    present = subprocess.run(["git", "cat-file", "-e", BASELINE + "^{tree}"], cwd=ROOT, capture_output=True)
++    if present.returncode == 0:
++        return BASELINE
++    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
++
++
+ def _oracle_identity():
+-    entries = subprocess.check_output(["git", "ls-tree", "-r", "-z", BASELINE, "--", "src/muss/sim"], cwd=ROOT)
++    revision = _inspected_revision()
++    entries = subprocess.check_output(["git", "ls-tree", "-r", "-z", revision, "--", "src/muss/sim"], cwd=ROOT)
+     blobs = {}
+     for entry in entries.split(b"\0"):
+         if not entry:
+@@ -30,7 +39,7 @@
+             blobs[path] = header.split()[2].decode("ascii")
+     if not blobs:
+         raise RuntimeError("Reference Git tree contains no source files")
+-    return dict(baseline_revision=BASELINE, git_blobs=blobs,
++    return dict(baseline_revision=BASELINE, inspected_revision=revision, git_blobs=blobs,
+                 source_sha256={path: _digest((ROOT / path).read_bytes()) for path in blobs})
+ 
+ 
