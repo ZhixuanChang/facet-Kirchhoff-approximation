@@ -1,0 +1,14 @@
+--- a/native/sim/layered_v2_plan.hpp	2026-11-01 22:25:23.000000000 +0800
++++ b/native/sim/layered_v2_plan.hpp	2026-11-10 22:42:04.619966500 +0800
+@@ -73,7 +73,10 @@
+     void unpin_cache();
+     void validate_cache();
+     std::size_t cache_bytes() const;
+-    template<class T> void note_stage(V2Stage stage) { ++counters.stages[std::is_same_v<T,float>?1:0][static_cast<int>(stage)]; }
++    // PATCH (nvcc 12.9 / EDG front-end compat): unparenthesized ternary in an
++    // array subscript is misparsed by nvcc ("expected a >"); g++ accepts it.
++    // Parenthesized form is semantically identical. Diagnostics counter only.
++    template<class T> void note_stage(V2Stage stage) { ++counters.stages[(std::is_same_v<T,float>)?1:0][static_cast<int>(stage)]; }
+     std::size_t scalar_bytes() const { return precision==V2Precision::Mixed?sizeof(double):sizeof(float); }
+ };
+ }

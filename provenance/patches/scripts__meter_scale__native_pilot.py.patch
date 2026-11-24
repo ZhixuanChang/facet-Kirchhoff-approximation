@@ -1,0 +1,11 @@
+--- a/scripts/meter_scale/native_pilot.py
++++ b/scripts/meter_scale/native_pilot.py
+@@ -18,7 +18,7 @@
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--output", type=Path, required=True)
+-    parser.add_argument("--muss", type=Path, default=Path("D:/projects/muss"))
++    parser.add_argument("--muss", type=Path, default=Path(__file__).resolve().parents[2])
+     parser.add_argument("--level", type=int, default=1)
+     parser.add_argument("--order", type=int, default=2)
+     parser.add_argument("--ports", type=int, nargs="+", default=[0, 63, 127])

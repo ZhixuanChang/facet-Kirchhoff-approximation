@@ -1,0 +1,10 @@
+--- a/scripts/muss-benchmark/patches/nvcc-ternary-subscript-compat.patch
++++ b/scripts/muss-benchmark/patches/nvcc-ternary-subscript-compat.patch
+@@ -1,5 +1,5 @@
+---- /c/Users/chang/AppData/Local/Temp/muss-buildcheck/native/sim/layered_v2_plan.hpp	2026-11-01 22:25:23.000000000 +0800
+-+++ patch/layered_v2_plan.hpp	2026-11-10 22:42:04.619966500 +0800
++--- a/native/sim/layered_v2_plan.hpp	2026-11-01 22:25:23.000000000 +0800
+++++ b/native/sim/layered_v2_plan.hpp	2026-11-10 22:42:04.619966500 +0800
+ @@ -73,7 +73,10 @@
+      void unpin_cache();
+      void validate_cache();

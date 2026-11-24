@@ -1,0 +1,15 @@
+--- a/tools/facet_v2_validation/campaign.py
++++ b/tools/facet_v2_validation/campaign.py
+@@ -44,8 +44,10 @@
+         if path.is_file():
+             files[str(path)] = file_digest(path)
+     external = [kwave.BINARY, kwave.MATLAB, comsol.BATCH, comsol.COMPILER,
+-        kwave.KWAVE_ROOT/'kspaceFirstOrder3D.m', kwave.KWAVE_ROOT/'kWaveGrid.m',
+-        Path('D:/projects/HandheldUT/algorithm/k-wave_user_manual_1.1.pdf')]
++        kwave.KWAVE_ROOT/'kspaceFirstOrder3D.m', kwave.KWAVE_ROOT/'kWaveGrid.m']
++    manual = os.environ.get('KWAVE_USER_MANUAL')
++    if manual:
++        external.append(Path(manual))
+     external.extend(sorted(kwave.BINARY.parent.glob('*.dll')))
+     external.extend(sorted(kwave.KWAVE_ROOT.rglob('*.m')))
+     toolkit_bin = Path('C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v11.5/bin')

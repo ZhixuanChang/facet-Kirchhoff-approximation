@@ -1,0 +1,33 @@
+--- a/scripts/s_bvh_campaign/README.md
++++ b/scripts/s_bvh_campaign/README.md
+@@ -7,18 +7,19 @@
+ 
+ ## Environment
+ 
+-Local native calculations use `D:/projects/muss/.venv/Scripts/python.exe` and
+-the delivered `D:/projects/muss` checkout. Set `PYTHONPATH` to this repo's
+-`scripts` directory and `PYTHONDONTWRITEBYTECODE=1`. Run one CUDA job at a
+-time. The formal sequence uses `OPENBLAS_NUM_THREADS=OMP_NUM_THREADS=1`.
+-In a restricted diagnostic shell, direct `NUMBA_CACHE_DIR` to writable
+-workspace scratch before importing muss.
++Local native calculations use this repository's `.venv/Scripts/python.exe` with
++its editable install and the native extension built by `tools/build_cuda_cpp.py`
++(see the top-level README). Set `PYTHONPATH` to this repository's `scripts`
++directory and `PYTHONDONTWRITEBYTECODE=1`, and pass the repository root as
++`--muss-root` and `--legacy-root`. Run one CUDA job at a time. The formal
++sequence uses `OPENBLAS_NUM_THREADS=OMP_NUM_THREADS=1`. In a restricted
++diagnostic shell, direct `NUMBA_CACHE_DIR` to writable workspace scratch before
++importing the package.
+ 
+-The remote CPU references use `~/muss-facet-v2/muss/.venv/bin/python` in
+-`~/muss-facet-v2/s-bvh-20261116-01`, with copied scripts,
+-inputs and pinned legacy NumPy/SciPy geometry helpers. Its old muss checkout
+-is not a source for native timing. Record host/package identities and verify
+-returned file counts and hashes before accepting remote outputs.
++The CPU references can also run on another host with the same Python
++environment. Copy `scripts/` and `tools/` together with the frozen inputs, and
++record host and package identities and verify returned file counts and hashes
++before accepting remote outputs.
+ 
+ ## Reproduction order
+ 

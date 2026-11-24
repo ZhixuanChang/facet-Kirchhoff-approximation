@@ -1,0 +1,33 @@
+--- a/native/CMakeLists.txt
++++ b/native/CMakeLists.txt
+@@ -17,9 +17,7 @@
+ find_package(CUDAToolkit REQUIRED)
+ 
+ pybind11_add_module(_sim_cuda_cpp_native NO_EXTRAS sim/bindings.cpp sim/probe.cu
+-    sim/cuda_resources.cpp sim/point_workspace.cpp sim/point_plan.cpp
+-    sim/initial_field.cu sim/linear_field.cu sim/linear_batch.cu sim/matrix_field.cu sim/point_contract.cu sim/rf_finish.cu
+-    sim/facet_plan.cpp sim/facet_workspace.cpp sim/facet_bindings.cpp sim/facet_visibility.cu sim/facet_acoustics.cu sim/facet_finish.cu sim/facet_edges.cu sim/facet_ieee.cu
++    sim/cuda_resources.cpp
+     sim/layered_v2_bindings.cpp sim/layered_v2_plan.cpp sim/layered_v2_workspace.cpp sim/layered_v2_bvh.cpp)
+ function(muss_v2_cuda_sources)
+     target_sources(_sim_cuda_cpp_native PRIVATE ${ARGN})
+@@ -30,18 +28,13 @@
+ muss_v2_cuda_sources(sim/layered_v2_finish.cu)
+ muss_v2_cuda_sources(sim/layered_v2_background.cu)
+ muss_v2_cuda_sources(sim/layered_v2_spreading.cu)
+-set_source_files_properties(sim/facet_visibility.cu sim/facet_finish.cu sim/facet_edges.cu PROPERTIES COMPILE_OPTIONS "--fmad=false")
+-set_source_files_properties(sim/facet_acoustics.cu PROPERTIES COMPILE_OPTIONS "--fmad=true")
++set_source_files_properties(sim/probe.cu PROPERTIES COMPILE_OPTIONS "--fmad=true")
+ target_link_libraries(_sim_cuda_cpp_native PRIVATE CUDA::cudart CUDA::cuda_driver CUDA::cufft)
+ target_compile_definitions(_sim_cuda_cpp_native PRIVATE
+     MUSS_PYTHON_EXECUTABLE="${Python_EXECUTABLE}"
+     MUSS_SOURCE_REVISION="${MUSS_SOURCE_REVISION}"
+     MUSS_ARCHITECTURE="${CMAKE_CUDA_ARCHITECTURES}"
+     MUSS_CPP_TEST_HOOKS=$<BOOL:${MUSS_CPP_TEST_HOOKS}>)
+-set_source_files_properties(sim/probe.cu sim/initial_field.cu sim/linear_field.cu
+-    sim/linear_batch.cu sim/matrix_field.cu sim/point_contract.cu sim/rf_finish.cu
+-    PROPERTIES COMPILE_OPTIONS "--fmad=true")
+-set_source_files_properties(sim/facet_ieee.cu PROPERTIES COMPILE_OPTIONS "--fmad=true")
+ set_target_properties(_sim_cuda_cpp_native PROPERTIES CUDA_SEPARABLE_COMPILATION ON)
+ foreach(configuration DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
+     set_target_properties(_sim_cuda_cpp_native PROPERTIES

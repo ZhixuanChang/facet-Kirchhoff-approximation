@@ -1,0 +1,14 @@
+--- a/scripts/rigid_qualification/bridge_common.py
++++ b/scripts/rigid_qualification/bridge_common.py
+@@ -8,9 +8,9 @@
+ import numpy as np
+ 
+ HERE = Path(__file__).resolve().parent
+-SOURCE = Path(os.environ.get("BRIDGE_SOURCE", "C:/Users/chang/.codex/worktrees/151d/muss")).resolve()
++SOURCE = Path(os.environ.get("BRIDGE_SOURCE", HERE.parents[1])).resolve()
+ sys.path[:0] = [str(SOURCE), str(SOURCE/"src")]
+-PILOT = SOURCE/"docs/report/2026-11-01-03-facet-v2-rigid-operator-bridge-pilot-assets"
++PILOT = Path(os.environ["BRIDGE_PILOT_ASSETS"]).resolve()
+ DATA = Path(os.environ.get("BRIDGE_DATA", HERE/"data")).resolve()
+ from tools.facet_v2_validation.contracts import make_cases, qualification_case
+ from tools.facet_v2_validation.rf import make_pulse, synthesize

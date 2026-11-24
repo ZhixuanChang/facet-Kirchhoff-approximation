@@ -1,0 +1,13 @@
+*.pyc
+__pycache__/
+*.egg-info/
+.venv
+.tmp
+.superpowers/
+.pytest_cache/
+/build/cuda_cpp/
+/examples/results/
+/src/muss/sim/_sim_cuda_cpp_native*.pyd
+/src/muss/sim/_sim_cuda_cpp_native*.so
+/src/muss/sim/_sim_cuda_cpp_build.json
+*.h5

@@ -1,0 +1,37 @@
+--- a/bempp_cl/core/opencl_assemblers.py	2026-11-04 20:38:22.698104900 +0800
++++ b/bempp_cl/core/opencl_assemblers.py	2026-11-10 11:02:47.134707900 +0800
+@@ -33,8 +33,21 @@
+     from bempp_cl.core.opencl_kernels import default_context, default_device
+ 
+     mf = _cl.mem_flags
+-    ctx = default_context()
+-    device = default_device()
++    # PATCH (bempp-cl on GPU-only OpenCL hosts): route the singular part to
++    # the configured device type instead of the hardcoded CPU OpenCL context.
++    # Upstream v0.4.2 hardcodes default_context()/default_device() here, which
++    # fails when no CPU OpenCL driver (e.g. pocl on Zen5) is available.
++    import bempp_cl.api
++
++    if bempp_cl.api.BOUNDARY_OPERATOR_DEVICE_TYPE == "gpu":
++        device_type = "gpu"
++    elif bempp_cl.api.BOUNDARY_OPERATOR_DEVICE_TYPE == "cpu":
++        device_type = "cpu"
++    else:
++        raise RuntimeError(f"Unknown device type {bempp_cl.api.BOUNDARY_OPERATOR_DEVICE_TYPE}")
++
++    ctx = default_context(device_type)
++    device = default_device(device_type)
+ 
+     precision = operator_descriptor.precision
+     dtype = get_type(precision).real
+@@ -50,7 +63,9 @@
+     if operator_descriptor.is_complex:
+         options["COMPLEX_KERNEL"] = None
+ 
+-    kernel = get_kernel_from_operator_descriptor(operator_descriptor, options, "singular")
++    kernel = get_kernel_from_operator_descriptor(
++        operator_descriptor, options, "singular", device_type=device_type
++    )
+ 
+     # Initialize OpenCL Buffers
+ 

@@ -1,0 +1,11 @@
+--- a/tests/test_layered_facet_v2_streaming.py
++++ b/tests/test_layered_facet_v2_streaming.py
+@@ -111,7 +111,7 @@
+ 
+ def test_streamed_large_aperture_rejects_before_support_probe_allocations(monkeypatch):
+     import muss.sim._layered_facet_v2_streaming as stream
+-    archive = FilePath(__file__).resolve().parents[1]/'docs/report/layered-facet-v2-analytic-tfm-20261026/data/sphere_mesh_n5.npz'
++    archive = FilePath(__file__).resolve().parents[1]/'tests/data/layered_facet_v2/sphere_mesh_n5.npz'
+     with np.load(archive, allow_pickle=False) as raw:
+         target = BoundaryTarget('ball', 'fluid', raw['vertices'][raw['faces']],
+             topology='closed_convex', features='literal_polyhedron')

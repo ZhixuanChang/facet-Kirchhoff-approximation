@@ -1,0 +1,11 @@
+--- a/tools/layered_v2_cpp_validation/cases.py
++++ b/tools/layered_v2_cpp_validation/cases.py
+@@ -8,7 +8,7 @@
+ )
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+-ARCHIVE = ROOT / "docs/report/layered-facet-v2-analytic-tfm-20261026/data"
++ARCHIVE = ROOT / "tests/data/layered_facet_v2"
+ 
+ 
+ @dataclass(frozen=True)

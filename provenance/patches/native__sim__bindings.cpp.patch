@@ -1,0 +1,244 @@
+--- a/native/sim/bindings.cpp
++++ b/native/sim/bindings.cpp
+@@ -1,208 +1,18 @@
+ #include <pybind11/pybind11.h>
+ #include <pybind11/numpy.h>
+ #include <pybind11/stl.h>
+-#include <complex>
+-#include <cstring>
++#include <stdexcept>
++#include <string>
++#include "cuda_resources.hpp"
+ #include "probe.hpp"
+-#include "point_plan.hpp"
+-#include "rf_finish.hpp"
+-#include "facet_bindings.hpp"
+ #include "layered_v2_bindings.hpp"
+ 
+ namespace py = pybind11;
+ using namespace muss;
+ 
+-template<class T> std::vector<T> numeric(const py::dict& d,const char* name,
+-                                       const std::vector<py::ssize_t>& shape) {
+-    if(!d.contains(name)) throw std::invalid_argument(std::string("Missing native array: ")+name);
+-    auto a=py::cast<py::array>(d[name]);
+-    using Scalar=std::conditional_t<std::is_same_v<T,cuComplex>,std::complex<float>,
+-                 std::conditional_t<std::is_same_v<T,cuDoubleComplex>,std::complex<double>,
+-                 std::conditional_t<std::is_same_v<T,std::uint8_t>,bool,T>>>;
+-    if(!a.dtype().is(py::dtype::of<Scalar>()) || a.ndim()!=static_cast<py::ssize_t>(shape.size()) ||
+-       !(a.flags() & py::array::c_style))
+-        throw std::invalid_argument(std::string("Invalid dtype/layout/dimensions for ")+name);
+-    std::size_t count=1;
+-    for(std::size_t i=0;i<shape.size();++i) {
+-        if(a.shape(i)!=shape[i]) throw std::invalid_argument(std::string("Invalid shape for ")+name);
+-        count=checked_mul(count,static_cast<std::size_t>(shape[i]));
+-    }
+-    std::vector<T> result(count);
+-    if(count) std::memcpy(result.data(),a.data(),checked_mul(count,sizeof(T)));
+-    return result;
+-}
+-std::size_t size_value(const py::dict& d,const char* name,bool positive=true) {
+-    auto v=py::cast<std::size_t>(d[name]);
+-    if(positive && !v) throw std::invalid_argument(std::string("Empty native extent: ")+name);
+-    if(v>static_cast<std::size_t>(PY_SSIZE_T_MAX)) throw std::overflow_error("Native extent exceeds signed array size");
+-    return v;
+-}
+-PlanData parse_plan(const py::dict& d) {
+-    PlanData p;
+-    p.family=py::cast<std::string>(d["family"]); p.rf_dtype=py::cast<std::string>(d["rf_dtype"]);
+-    if(p.family!="linear" && p.family!="matrix") throw std::invalid_argument("Unknown native simulator family");
+-    if(p.rf_dtype!="float32" && p.rf_dtype!="float64") throw std::invalid_argument("Unsupported native RF dtype");
+-#define SIZE(name) p.name=size_value(d,#name)
+-    SIZE(points); SIZE(tx_elements); SIZE(rx_elements); SIZE(tx_sub); SIZE(rx_sub);
+-    SIZE(fft_length); SIZE(samples); SIZE(workspace_bytes);
+-#undef SIZE
+-    checked_mul(checked_mul(p.points,p.tx_elements),p.tx_sub);
+-    checked_mul(checked_mul(p.points,p.rx_elements),p.rx_sub);
+-    p.ghost_orders=size_value(d,"ghost_orders",false);
+-    if(p.ghost_orders>4) throw std::invalid_argument("Unsupported ghost order");
+-    p.host_snapshot_bytes=size_value(d,"host_snapshot_bytes",false);
+-    p.host_prepare_fixed_bytes=size_value(d,"host_prepare_fixed_bytes",false);
+-    p.host_prepare_per_point_bytes=size_value(d,"host_prepare_per_point_bytes");
+-#define SCALAR(name,type) p.name=py::cast<type>(d[#name])
+-    SCALAR(fs,double); SCALAR(fc,double); SCALAR(t0,double);
+-    SCALAR(full_frequency_directivity,bool); SCALAR(elevation,bool); SCALAR(lens_on,bool);
+-    SCALAR(dual_rx,bool); SCALAR(ghost_tail,bool);
+-#undef SCALAR
+-    if(!(p.fs>=4*p.fc && p.fc>0 && p.t0>=0) || !std::isfinite(p.fs) || !std::isfinite(p.fc) || !std::isfinite(p.t0))
+-        throw std::invalid_argument("Invalid native physical scalars");
+-    auto nfull=py::cast<py::array>(d["full_frequencies"]).size();
+-    auto nf=py::cast<py::array>(d["frequencies"]).size();
+-    if(nfull<2 || nf<1) throw std::invalid_argument("Invalid native frequency count");
+-    p.full_frequencies=numeric<double>(d,"full_frequencies",{nfull});
+-    p.frequencies=numeric<double>(d,"frequencies",{nf});
+-    p.selected_indices=numeric<std::int64_t>(d,"selected_indices",{nf});
+-    p.pulse=numeric<cuDoubleComplex>(d,"pulse",{nf});
+-    p.probe=numeric<cuDoubleComplex>(d,"probe",{nf});
+-    p.rx_delays=numeric<double>(d,"rx_delays",{static_cast<py::ssize_t>(p.rx_elements)});
+-    for(py::ssize_t i=0;i<nf;++i) {
+-        auto j=p.selected_indices[i];
+-        if(j<0 || j>=nfull || (i && j!=p.selected_indices[i-1]+1) || p.frequencies[i]!=p.full_frequencies[j])
+-            throw std::invalid_argument("Invalid contiguous native frequency selection");
+-    }
+-    if(p.samples!=(p.fft_length+1)/2) throw std::invalid_argument("Invalid native sample count");
+-    if(!p.dual_rx && p.tx_elements!=p.rx_elements) throw std::invalid_argument("Shared RX extent differs from TX");
+-    return p;
+-}
+-TileData parse_tile(const py::dict& d,const PlanData& p,std::size_t count) {
+-    TileData t; t.points=count;
+-    const auto np=static_cast<py::ssize_t>(count),ne=static_cast<py::ssize_t>(p.tx_elements),ns=static_cast<py::ssize_t>(p.tx_sub);
+-    const auto nr=static_cast<py::ssize_t>(p.rx_elements),rs=static_cast<py::ssize_t>(p.rx_sub);
+-    t.scale=py::cast<double>(d["scale"]); t.c_dir=py::cast<double>(d["c_dir"]);
+-    t.seg_width_half=py::cast<double>(d["seg_width_half"]); t.seg_height_half=py::cast<double>(d["seg_height_half"]);
+-    t.geometry=d.contains("geometry") && py::cast<bool>(d["geometry"]);
+-    if(t.geometry) {
+-        if(p.lens_on) throw std::invalid_argument("Lens tables require the host solver");
+-        for(const char* name:{"x","y","z"}) t.real[name]=numeric<float>(d,name,{np});
+-        for(const char* name:{"xe","ye","ze","the"}) t.wide[name]=numeric<double>(d,name,{ne});
+-        for(const char* name:{"offset_x","offset_y"}) t.wide[name]=numeric<double>(d,name,{ns});
+-        t.focus=py::cast<double>(d["focus"]); t.height_squared=py::cast<double>(d["height_squared"]);
+-        t.attenuation=py::cast<double>(d["attenuation"]); t.radius=py::cast<double>(d["radius"]);
+-        t.hgeom=py::cast<double>(d["hgeom"]);
+-        t.baffle_mode=py::cast<int>(d["baffle_mode"]); t.baffle_alpha=py::cast<double>(d["baffle_alpha"]);
+-        if(p.elevation) {
+-            t.wide_complex["a"]=numeric<cuDoubleComplex>(d,"a",{4});
+-            t.wide_complex["b"]=numeric<cuDoubleComplex>(d,"b",{4});
+-            t.logical["elevation_updates"]=numeric<std::uint8_t>(d,"elevation_updates",{static_cast<py::ssize_t>(p.frequencies.size())});
+-        }
+-        if(p.dual_rx) {
+-            for(const char* name:{"rx_xe","rx_ye"}) t.wide[name]=numeric<double>(d,name,{nr});
+-            for(const char* name:{"rx_offset_x","rx_offset_y"}) t.wide[name]=numeric<double>(d,name,{rs});
+-            t.rx_seg_width_half=py::cast<double>(d["rx_seg_width_half"]); t.rx_seg_height_half=py::cast<double>(d["rx_seg_height_half"]);
+-        }
+-        return t;
+-    }
+-    t.complex["initial"]=numeric<cuComplex>(d,"initial",{np,ne,ns});
+-    t.complex["step"]=numeric<cuComplex>(d,"step",{np,ne,ns});
+-    t.logical["in_field"]=numeric<std::uint8_t>(d,"in_field",{np});
+-    t.wide["sin_t"]=numeric<double>(d,"sin_t",{np,ne,ns});
+-    if(p.lens_on) {
+-        t.complex["ghost_initial"]=numeric<cuComplex>(d,"ghost_initial",{np,ne,ns});
+-        t.complex["ghost_step"]=numeric<cuComplex>(d,"ghost_step",{np,ne,ns});
+-        if(p.ghost_orders) t.real["ghost_powers"]=numeric<float>(d,"ghost_powers",{np,ne,ns,static_cast<py::ssize_t>(p.ghost_orders+p.ghost_tail)});
+-    }
+-    if(p.elevation) {
+-        t.real["y"]=numeric<float>(d,"y",{np}); t.real["rm"]=numeric<float>(d,"rm",{np,ne});
+-        t.wide_complex["a"]=numeric<cuDoubleComplex>(d,"a",{4});
+-        t.wide_complex["b"]=numeric<cuDoubleComplex>(d,"b",{4});
+-        t.focus=py::cast<double>(d["focus"]); t.height_squared=py::cast<double>(d["height_squared"]);
+-        t.logical["elevation_updates"]=numeric<std::uint8_t>(d,"elevation_updates",{static_cast<py::ssize_t>(p.frequencies.size())});
+-    }
+-    if(p.family=="matrix") {
+-        t.wide["cos_p"]=numeric<double>(d,"cos_p",{np,ne,ns}); t.wide["sin_p"]=numeric<double>(d,"sin_p",{np,ne,ns});
+-        if(p.dual_rx) {
+-            t.complex["rx_initial"]=numeric<cuComplex>(d,"rx_initial",{np,nr,rs});
+-            t.complex["rx_step"]=numeric<cuComplex>(d,"rx_step",{np,nr,rs});
+-            for(const char* name:{"rx_sin_t","rx_cos_p","rx_sin_p"}) t.wide[name]=numeric<double>(d,name,{np,nr,rs});
+-            t.rx_seg_width_half=py::cast<double>(d["rx_seg_width_half"]);
+-            t.rx_seg_height_half=py::cast<double>(d["rx_seg_height_half"]);
+-        }
+-    }
+-    return t;
+-}
+-ExecutionData parse_execution(NativePointPlan& p,py::array rc,py::array delays,py::array apod,py::array active) {
+-    if(p.closed) throw std::runtime_error("Native point plan is closed");
+-    if(delays.ndim()!=3 || delays.shape(0)<1 || delays.shape(1)<1) throw std::invalid_argument("Invalid native delays shape");
+-    ExecutionData e;
+-    e.firings=static_cast<std::size_t>(delays.shape(0)); e.series=static_cast<std::size_t>(delays.shape(1));
+-    p.preflight(e.firings,e.series);
+-    const auto b=delays.shape(0),l=delays.shape(1),ne=static_cast<py::ssize_t>(p.plan.tx_elements);
+-    py::dict d; d["rc"]=rc; d["delays"]=delays; d["apod"]=apod; d["active"]=active;
+-    e.rc=numeric<float>(d,"rc",{static_cast<py::ssize_t>(p.plan.points)});
+-    e.delays=numeric<float>(d,"delays",{b,l,ne}); e.apod=numeric<double>(d,"apod",{b,ne});
+-    e.active=numeric<std::uint8_t>(d,"active",{b,ne});
+-    for(float v:e.rc) if(!std::isfinite(v)) throw std::invalid_argument("Nonfinite native RC");
+-    for(float v:e.delays) if(!std::isfinite(v) || v<0) throw std::invalid_argument("Invalid native TX delay");
+-    for(std::size_t i=0;i<e.apod.size();++i) {
+-        if(!std::isfinite(e.apod[i])) throw std::invalid_argument("Nonfinite native apodization");
+-        if(!e.active[i]) e.apod[i]=0;
+-    }
+-    return e;
+-}
+-
+ PYBIND11_MODULE(_sim_cuda_cpp_native, module) {
+-    bind_facet(module);
+     bind_layered_v2(module);
+-    module.doc() = "Optional native CUDA point simulation backend";
+-    py::register_exception<WorkspaceError>(module,"WorkspaceError",PyExc_MemoryError);
+-    py::class_<NativePointPlan>(module,"NativePointPlan")
+-        .def("set_profile",&NativePointPlan::set_profile)
+-        .def("profile_stats",[](const NativePointPlan& p) { return p.profile; })
+-        .def("close",&NativePointPlan::close,py::call_guard<py::gil_scoped_release>())
+-        .def("preflight",&NativePointPlan::preflight,py::call_guard<py::gil_scoped_release>())
+-        .def("execute",[](NativePointPlan& p,py::array rc,py::array delays,py::array apod,py::array active) {
+-            auto e=parse_execution(p,rc,delays,apod,active);
+-            py::array_t<std::complex<float>> sp({static_cast<py::ssize_t>(e.firings),static_cast<py::ssize_t>(p.plan.full_frequencies.size()),static_cast<py::ssize_t>(p.plan.rx_elements)});
+-            std::vector<py::ssize_t> shape{static_cast<py::ssize_t>(e.firings),static_cast<py::ssize_t>(p.plan.samples),static_cast<py::ssize_t>(p.plan.rx_elements)};
+-            py::array rf(py::dtype(p.plan.rf_dtype),shape);
+-            OutputViews views{rf.mutable_data(),reinterpret_cast<cuComplex*>(sp.mutable_data()),p.plan.rf_dtype=="float64"};
+-            { py::gil_scoped_release release; p.execute(e,views); }
+-            return py::make_tuple(rf,sp);
+-        })
+-        .def("execute_spectrum",[](NativePointPlan& p,py::array rc,py::array delays,py::array apod,py::array active) {
+-            auto e=parse_execution(p,rc,delays,apod,active);
+-            py::array_t<std::complex<float>> out({static_cast<py::ssize_t>(e.firings),static_cast<py::ssize_t>(p.plan.full_frequencies.size()),static_cast<py::ssize_t>(p.plan.rx_elements)});
+-            { py::gil_scoped_release release; p.diagnostic(e,reinterpret_cast<cuComplex*>(out.mutable_data())); }
+-            return out;
+-        })
+-        .def("memory_stats",[](const NativePointPlan& p) {
+-            py::dict d;
+-            d["owned_host_bytes"]=p.host_bytes(); d["owned_device_bytes"]=p.device_bytes();
+-            d["host_peak_bound_bytes"]=p.workspace_peak-p.device_bytes();
+-            d["device_peak_bytes"]=p.device_peak;
+-            d["peak_workspace_upper_bound_bytes"]=p.closed?0:p.workspace_peak;
+-            d["allocation_count"]=p.allocation_count; d["gpu_executions"]=p.gpu_executions; d["fft_executions"]=p.fft_executions;
+-            d["point_tile"]=p.workspace.point_tile; d["firing_tile"]=p.workspace.firing_tile;
+-            d["fft_work_bytes"]=p.workspace.fft_work_bytes;
+-            return d;
+-        });
+-    module.def("create_plan",[](py::dict descriptor,py::function callback) {
+-        auto plan=parse_plan(descriptor);
+-        auto numeric_plan=std::make_shared<PlanData>(plan);
+-        auto owner=std::shared_ptr<py::function>(new py::function(callback),[](py::function* f) {
+-            py::gil_scoped_acquire acquire; delete f;
+-        });
+-        TileProvider provider=[owner,numeric_plan](std::size_t start,std::size_t stop) {
+-            py::gil_scoped_acquire acquire;
+-            return parse_tile(py::cast<py::dict>((*owner)(start,stop)),*numeric_plan,stop-start);
+-        };
+-        py::gil_scoped_release release;
+-        return std::make_unique<NativePointPlan>(std::move(plan),std::move(provider));
+-    });
++    module.doc() = "Optional native CUDA backend for the layered facet V2 surface and edge simulation";
+ #if MUSS_CPP_TEST_HOOKS
+     module.def("test_error_translation",[](std::string library,bool allocation) {
+         if(library=="cuda") cuda_check(allocation?cudaErrorMemoryAllocation:cudaErrorInvalidValue,"test CUDA status");
+@@ -228,28 +38,6 @@
+         CUcontext current{};
+         driver_check(cuCtxGetCurrent(&current),"read context after callback");
+         return current==foreign;
+-    });
+-    module.def("test_finish",[](py::array input,std::size_t length,std::string dtype) {
+-        if(input.ndim()!=3 || length<2 || length>INT_MAX || (dtype!="float32" && dtype!="float64"))
+-            throw std::invalid_argument("Invalid native FFT diagnostic dimensions/dtype");
+-        py::dict arrays; arrays["sp"]=input;
+-        auto host=numeric<cuComplex>(arrays,"sp",{input.shape(0),input.shape(1),input.shape(2)});
+-        const auto nb=static_cast<std::size_t>(input.shape(0)),nf=static_cast<std::size_t>(input.shape(1)),nr=static_cast<std::size_t>(input.shape(2));
+-        if(!nb || !nf || !nr) throw std::invalid_argument("Empty native FFT diagnostic");
+-        PlanData p; p.family="linear"; p.rf_dtype=dtype; p.points=1; p.tx_elements=nr; p.rx_elements=nr; p.tx_sub=1; p.rx_sub=1;
+-        p.fft_length=length; p.samples=(length+1)/2; p.workspace_bytes=1024*1024*1024; p.host_prepare_per_point_bytes=128;
+-        p.full_frequencies.resize(nf); p.frequencies.resize(nf); p.rx_delays.resize(nr); p.pulse.resize(nf); p.probe.resize(nf);
+-        // A supplied empty tile keeps this validation-only seam independent of field physics.
+-        NativePointPlan owner(std::move(p),[](std::size_t,std::size_t) { TileData t; t.points=1; return t; });
+-        owner.preflight(nb,1); owner.configure_fft(nb);
+-        auto data=static_cast<cuComplex*>(owner.buffer("spect",host.size()*8));
+-        py::array_t<std::complex<float>> sp({input.shape(0),input.shape(1),input.shape(2)});
+-        py::array rf(py::dtype(dtype),std::vector<py::ssize_t>{input.shape(0),static_cast<py::ssize_t>(owner.plan.samples),input.shape(2)});
+-        DeviceSpectrum spectrum{data,nb,nf,nr}; OutputViews views{rf.mutable_data(),reinterpret_cast<cuComplex*>(sp.mutable_data()),dtype=="float64"};
+-        { py::gil_scoped_release release;
+-          cuda_check(cudaMemcpyAsync(data,host.data(),host.size()*8,cudaMemcpyHostToDevice,owner.stream->get()),"upload FFT diagnostic");
+-          RfFinisher::finish(owner,spectrum,views); }
+-        return py::make_tuple(rf,sp);
+     });
+     module.def("debug_resource_counts",[] {
+         py::dict d; d["allocations"]=live_allocations.load(); d["streams"]=live_streams.load(); d["fft_plans"]=live_fft_plans.load(); return d;

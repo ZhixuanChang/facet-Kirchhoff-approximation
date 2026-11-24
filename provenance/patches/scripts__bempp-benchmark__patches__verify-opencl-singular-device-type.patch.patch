@@ -1,0 +1,10 @@
+--- a/scripts/bempp-benchmark/patches/verify-opencl-singular-device-type.patch
++++ b/scripts/bempp-benchmark/patches/verify-opencl-singular-device-type.patch
+@@ -1,5 +1,5 @@
+---- /d/projects/bempp-cl/bempp_cl/core/opencl_assemblers.py	2026-11-04 20:38:22.698104900 +0800
+-+++ patch/opencl_assemblers.py	2026-11-10 11:02:47.134707900 +0800
++--- a/bempp_cl/core/opencl_assemblers.py	2026-11-04 20:38:22.698104900 +0800
+++++ b/bempp_cl/core/opencl_assemblers.py	2026-11-10 11:02:47.134707900 +0800
+ @@ -33,8 +33,21 @@
+      from bempp_cl.core.opencl_kernels import default_context, default_device
+  

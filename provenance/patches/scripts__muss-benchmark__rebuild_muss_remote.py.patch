@@ -1,0 +1,28 @@
+--- a/scripts/muss-benchmark/rebuild_muss_remote.py
++++ b/scripts/muss-benchmark/rebuild_muss_remote.py
+@@ -25,21 +25,22 @@
+ 
+ import argparse
+ import hashlib
++import os
+ import subprocess
+ import sys
+ import tempfile
+ from pathlib import Path
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+-HOST = "zhixuan@192.168.8.176"
+-REMOTE_PROJECT = "~/muss-facet-v2"
++HOST = os.environ["MUSS_BENCH_HOST"]
++REMOTE_PROJECT = os.environ.get("MUSS_BENCH_PROJECT", "~/facet-kirchhoff-approximation")
+ REMOTE_ROOT = f"{REMOTE_PROJECT}/muss"
+ REMOTE_PACK = f"{REMOTE_PROJECT}/muss-pin.pack"
+ REMOTE_CUDA = f"{REMOTE_PROJECT}/cuda-kit"
+ REMOTE_CUDA_LIBS = f"{REMOTE_CUDA}/lib:{REMOTE_CUDA}/targets/x86_64-linux/lib"
+ PINNED = "31af6cbe698e45abce5125af0bbc3ec9de5d4e48"
+ PARENT = "ed299e53d6b63389249bd04af3bf4f699d4f2d66"
+-LOCAL_MUSS = Path(r"D:\projects\muss")
++LOCAL_MUSS = Path(os.environ.get("MUSS_BENCH_SOURCE", ROOT))
+ PATCH = ROOT / "scripts/muss-benchmark/patches/nvcc-ternary-subscript-compat.patch"
+ PATCHED_FILE = "native/sim/layered_v2_plan.hpp"
+ PROBE_BLOB = "79d0773603d2dc36256e2a9e2b4c7e594b049b7f"  # pinned bytes of PATCHED_FILE's original

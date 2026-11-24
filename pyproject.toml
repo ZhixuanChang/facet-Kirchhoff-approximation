@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "muss"
+version = "0.1.0"
+authors = [
+  {name="Damien Garcia", email="damien.garcia@creatis.insa-lyon.fr"},
+  {name = "Gabriel Bernardino", email = "gabriel.bernardino@upf.edu"},
+  {name="Zhixuan Chang", email="chang_zhixuan@foxmail.com"},
+]
+description = "Facet-based Kirchhoff approximation with BVH-accelerated visibility queries"
+readme = "README.md"
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+  "numpy==2.5.2",
+  "scipy==1.18.0",
+  "numba==0.67.0",
+  "matplotlib==3.11.1",
+]
+license = "LGPL-2.1-only"
+license-files = ["LICENSE"]
+
+[project.optional-dependencies]
+cuda-cpp-build = [
+  "pybind11>=3.0,<4",
+  "cmake>=3.31.10,<5",
+  "ninja>=1.13,<2",
+]
+studies = ["bempp-cl==0.4.2", "meshio>=4.0.16,<6", "h5py"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+
+[project.urls]
+Repository = "https://github.com/ZhixuanChang/facet-Kirchhoff-approximation"
+Issues = "https://github.com/ZhixuanChang/facet-Kirchhoff-approximation/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+muss = ["Data/*.pkl"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "scripts"]
+pythonpath = ["src", ".", "scripts"]
+markers = [
+    "frozen_certification: historical evidence requiring the explicit validated environment",
+    "windows_only: requires native Windows process APIs",
+]

@@ -1,0 +1,21 @@
+--- a/tools/facet_v2_validation/kwave.py
++++ b/tools/facet_v2_validation/kwave.py
+@@ -1,6 +1,7 @@
+ """Native k-Wave CUDA exchange, explicit finite-area ports, and RF recovery."""
+ from fractions import Fraction
+ import json
++import os
+ from pathlib import Path
+ import re
+ import shutil
+@@ -18,8 +19,8 @@
+ from .rf import evaluate_pulse, make_pulse
+ from .supervisor import run_owned
+ 
+-BINARY = Path('D:/projects/mat-k-wave/k-wave-cuda/kspaceFirstOrder-CUDA.exe')
+-KWAVE_ROOT = Path('D:/projects/mat-k-wave/k-Wave')
++BINARY = Path(os.environ.get('KWAVE_CUDA_BINARY', 'kspaceFirstOrder-CUDA.exe'))
++KWAVE_ROOT = Path(os.environ.get('KWAVE_ROOT', 'k-Wave'))
+ MATLAB = Path('C:/Program Files/MATLAB/R2024b/bin/matlab.exe')
+ 
+ 

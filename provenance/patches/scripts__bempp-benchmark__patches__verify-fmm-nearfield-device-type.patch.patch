@@ -1,0 +1,10 @@
+--- a/scripts/bempp-benchmark/patches/verify-fmm-nearfield-device-type.patch
++++ b/scripts/bempp-benchmark/patches/verify-fmm-nearfield-device-type.patch
+@@ -1,5 +1,5 @@
+---- /d/projects/bempp-cl/bempp_cl/api/fmm/helpers.py	2026-11-04 20:38:22.484167300 +0800
+-+++ patch/helpers.py	2026-11-10 11:05:19.730269600 +0800
++--- a/bempp_cl/api/fmm/helpers.py	2026-11-04 20:38:22.484167300 +0800
+++++ b/bempp_cl/api/fmm/helpers.py	2026-11-10 11:05:19.730269600 +0800
+ @@ -480,8 +480,19 @@
+          raise ValueError("Unknown value for kernel_function.")
+  

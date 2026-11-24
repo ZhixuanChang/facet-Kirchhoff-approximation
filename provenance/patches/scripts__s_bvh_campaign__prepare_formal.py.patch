@@ -1,0 +1,19 @@
+--- a/scripts/s_bvh_campaign/prepare_formal.py
++++ b/scripts/s_bvh_campaign/prepare_formal.py
+@@ -5,6 +5,7 @@
+ import numpy as np
+ from s_bvh_campaign.core import json_write,sha256
+ from s_bvh_campaign.summarize import comparison
++ROOT = Path(__file__).resolve().parents[2]
+ 
+ 
+ def main():
+@@ -29,7 +30,7 @@
+                 contract=str(root/'scene-inputs-01'/(name+'-contract.json')),scope='scene' if name=='two' else 'target'))
+     base=root/'formal-01';logs=base/'logs';timed=[];diagnostics=[];mask=[];memory=[]
+     def request(case,tag,algorithm,extra):
+-        return dict(module='s_bvh_campaign.scene_native',arguments=['--muss-root','D:/projects/muss',
++        return dict(module='s_bvh_campaign.scene_native',arguments=['--muss-root',str(ROOT),
+             '--contract',case['contract'],'--mesh',case['mesh'],'--order','8','--algorithm',algorithm,
+             '--scope',case['scope'],'--output',str(base/tag),*extra],log=str(logs/(tag+'.log')))
+     for case in selected:

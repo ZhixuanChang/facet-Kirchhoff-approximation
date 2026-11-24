@@ -1,0 +1,30 @@
+--- a/src/muss/__init__.py
++++ b/src/muss/__init__.py
+@@ -1,24 +1,9 @@
+ interactiveDevelopment = False # Put it to True if you are developing muss, in order to allow easier reloading of the modules
+ if not interactiveDevelopment:
+-    from muss.recon.bmode import bmode
+     from muss.recon.dasmtx import dasmtx
+-    from muss.recon.dasmtx3 import dasmtx3
+-    from muss.tools.getparam import getparam
+-    from muss.tools.impolgrid import impolgrid
+-    from muss.process.iq2doppler import iq2doppler, getNyquistVelocity
+-    from muss.process.rf2iq import rf2iq
+-    from muss.process.tgc import tgc
+     from muss.recon.txdelay import txdelay, txdelayCircular, txdelayPlane, txdelayFocused
+-    from muss.recon.txdelay3 import txdelay3, txdelay3Plane, txdelay3Diverging, txdelay3Focused
+     from muss.tools.utils import getDopplerColorMap
+-    from muss.sim.genscat import genscat
+-    from muss.tools.getpulse import getpulse
+-    from muss.tools.smoothn import smoothn
+-    from muss.process.sptrack import sptrack
+     # Sub-packages (namespace style, import by full path):
+-    #   muss.sim    : pfield, pfield3, mfield, mecho, simus, simus3, mkmovie, genscat
+-    #   muss.recon  : common, fmc2d_das, fmc2d_fk, bmode, dasmtx, dasmtx3, txdelay, txdelay3
+-    #   muss.process: rf2iq, iq2doppler, tgc, wfilt, sptrack
+-    #   muss.tools  : utils, getparam, getpulse, impolgrid, smoothn
+-    # Missing functions: cite + visualisation
+-    # Visualisation: pcolor, Doppler color map + transparency, radiofrequency data
++    #   muss.sim    : layered_facet_v2, layered_facet_v2_cuda_cpp, facetmesh, facetgeom
++    #   muss.recon  : common, fmc2d_das, dasmtx, txdelay
++    #   muss.tools  : utils
