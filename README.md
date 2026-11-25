@@ -90,7 +90,7 @@ pass the repository root as `--muss-root` and `--legacy-root`.
 | `scripts/meter_scale/` | The same, plus nvcc and Visual Studio for `native_broadband.cu` (set `NVCC` or `CUDA_PATH`, and optionally `VCVARS64`); FFmpeg for the videos |
 | `scripts/bempp-benchmark/` | Linux, bempp-cl 0.4.2 with OpenCL, a GPU |
 | `scripts/muss-benchmark/`, `scripts/rf_benchmark/` | A GPU; some controls run on Linux only. `rebuild_muss_remote.py` needs `MUSS_BENCH_HOST` and `MUSS_BENCH_SOURCE`, the path of a local clone that contains commit `31af6cbe` |
-| `scripts/rigid_qualification/`, `scripts/fullwave_comparison/`, `scripts/plot_rigid_qualification.py` | COMSOL 6.3 with Java (set `COMSOL_INSTALL` outside the default location), MATLAB with k-Wave, h5py; the k-Wave binary, root and manual through `KWAVE_CUDA_BINARY`, `KWAVE_ROOT` and `KWAVE_USER_MANUAL`; archived campaign assets through `BRIDGE_SOURCE`, `BRIDGE_PILOT_ASSETS` and `BRIDGE_DATA` |
+| `scripts/rigid_qualification/`, `scripts/fullwave_comparison/` | COMSOL 6.3 with Java (set `COMSOL_INSTALL` outside the default location), MATLAB with k-Wave, h5py; the k-Wave binary, root and manual through `KWAVE_CUDA_BINARY`, `KWAVE_ROOT` and `KWAVE_USER_MANUAL`; archived campaign assets through `BRIDGE_SOURCE`, `BRIDGE_PILOT_ASSETS` and `BRIDGE_DATA` |
 
 Install the optional dependencies of a group with `uv sync --extra <group>`:
 `cuda-cpp-build` for the native build and `studies` for the BEM and k-Wave
