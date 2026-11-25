@@ -8,7 +8,7 @@ version = "0.1.0"
 authors = [
   {name="Damien Garcia", email="damien.garcia@creatis.insa-lyon.fr"},
   {name = "Gabriel Bernardino", email = "gabriel.bernardino@upf.edu"},
-  {name="Zhixuan Chang", email="chang_zhixuan@foxmail.com"},
+  {name="Zhixuan Chang", email="chang_zhixuan@qq.com"},
 ]
 description = "Facet-based Kirchhoff approximation with BVH-accelerated visibility queries"
 readme = "README.md"
