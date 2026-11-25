@@ -11,3 +11,4 @@ __pycache__/
 /src/muss/sim/_sim_cuda_cpp_native*.so
 /src/muss/sim/_sim_cuda_cpp_build.json
 *.h5
+/data/

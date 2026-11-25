@@ -24,7 +24,7 @@ MUSS research repository, a fork of
 | `scripts/s_bvh_campaign/` | Mesh-family accuracy, scene qualification, BVH timing | Sections 2.2, 3.3, 3.4 |
 | `scripts/meter_scale/` | 128-element, 2 MHz meter-range acquisition, fields and imaging | Sections 2.5, 3.1, 3.2 |
 | `scripts/rf_benchmark/`, `scripts/bempp-benchmark/`, `scripts/muss-benchmark/` | BEM and KA sphere benchmarks and matched references | Sections 1, 4 |
-| `scripts/rigid_qualification/`, `scripts/fullwave_comparison/` | Rigid-operator qualification against COMSOL, full-wave comparison replay | Section 4 |
+| `scripts/rigid_qualification/`, `scripts/fullwave_comparison/`, `scripts/plot_rigid_qualification.py` | Rigid-operator qualification against COMSOL, full-wave comparison replay, and the related figures | Section 4 |
 | `tests/` | Regression tests of the package and native backend | |
 | `docs/` | API and numerical rules of the BVH scene interface | Section 2.3 |
 
@@ -89,8 +89,12 @@ pass the repository root as `--muss-root` and `--legacy-root`.
 | `scripts/s_bvh_campaign/` | The package, the native extension and a GPU; mesh generators in `tools/` |
 | `scripts/meter_scale/` | The same, plus nvcc and Visual Studio for `native_broadband.cu` (set `NVCC` or `CUDA_PATH`, and optionally `VCVARS64`); FFmpeg for the videos |
 | `scripts/bempp-benchmark/` | Linux, bempp-cl 0.4.2 with OpenCL, a GPU |
-| `scripts/muss-benchmark/`, `scripts/rf_benchmark/` | A GPU; some controls run on Linux only. `rebuild_muss_remote.py` needs `MUSS_BENCH_HOST` and a local clone that contains commit `31af6cbe` |
-| `scripts/rigid_qualification/`, `scripts/fullwave_comparison/` | COMSOL 6.3 with Java, MATLAB with k-Wave, h5py; the k-Wave binary, root and manual through `KWAVE_CUDA_BINARY`, `KWAVE_ROOT` and `KWAVE_USER_MANUAL`; archived campaign assets through `BRIDGE_SOURCE`, `BRIDGE_PILOT_ASSETS` and `BRIDGE_DATA` |
+| `scripts/muss-benchmark/`, `scripts/rf_benchmark/` | A GPU; some controls run on Linux only. `rebuild_muss_remote.py` needs `MUSS_BENCH_HOST` and `MUSS_BENCH_SOURCE`, the path of a local clone that contains commit `31af6cbe` |
+| `scripts/rigid_qualification/`, `scripts/fullwave_comparison/`, `scripts/plot_rigid_qualification.py` | COMSOL 6.3 with Java (set `COMSOL_INSTALL` outside the default location), MATLAB with k-Wave, h5py; the k-Wave binary, root and manual through `KWAVE_CUDA_BINARY`, `KWAVE_ROOT` and `KWAVE_USER_MANUAL`; archived campaign assets through `BRIDGE_SOURCE`, `BRIDGE_PILOT_ASSETS` and `BRIDGE_DATA` |
+
+Install the optional dependencies of a group with `uv sync --extra <group>`:
+`cuda-cpp-build` for the native build and `studies` for the BEM and k-Wave
+tools.
 
 Most summary and plotting scripts read archived binary results that are not
 included. Results that can be regenerated from code alone are the mesh and

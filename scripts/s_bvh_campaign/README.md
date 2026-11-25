@@ -1,6 +1,6 @@
 # Reciprocal S mesh and BVH campaign
 
-Execute the approved [campaign plan](../../docs/superpowers/plans/2026-11-16-reciprocal-s-bvh-campaign.md).
+This README describes the archived campaign. Links into the manuscript repository's `docs/` tree and paths under `data/` refer to material that is not part of this repository.
 Use fresh output directories: acquisition writers refuse to overwrite runs.
 All binary outputs belong under ignored `data/evidence/`; commit scripts,
 compact provenance and manuscript text. Preserve failed and interrupted runs.
